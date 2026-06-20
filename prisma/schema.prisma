@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Farm {
+  id        String   @id @default(cuid())
+  name      String
+  location  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      User[]
+  flocks     Flock[]
+  inventory  InventoryItem[]
+  sales      SaleOrder[]
+  expenses   Expense[]
+  incomes    Income[]
+  tasks      Task[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("WORKER") // OWNER | MANAGER | WORKER | ACCOUNTANT
+  farmId       String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  farm Farm? @relation(fields: [farmId], references: [id])
+  tasks Task[]
+  notifications Notification[]
+}
+
+model Flock {
+  id              String    @id @default(cuid())
+  farmId          String
+  name            String
+  breed           String
+  arrivalDate     DateTime
+  quantity        Int
+  currentQuantity Int
+  purchasePrice            Float     @default(0)
+  status                   String    @default("GROWING") // GROWING | LAYING | SOLD | COMPLETED
+  ageAtArrivalDays         Int       @default(0)
+  layingAgeRequirementDays Int       @default(126) // 18 weeks
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  farm             Farm               @relation(fields: [farmId], references: [id])
+  mortalityLogs    MortalityLog[]
+  eggProductions   EggProduction[]
+  feedLogs         FeedLog[]
+  vaccinations     VaccinationRecord[]
+  medicationLogs   MedicationLog[]
+  diseaseReports   DiseaseReport[]
+}
+
+model MortalityLog {
+  id        String   @id @default(cuid())
+  flockId   String
+  date      DateTime
+  count     Int
+  reason    String?
+  createdAt DateTime @default(now())
+
+  flock Flock @relation(fields: [flockId], references: [id])
+}
+
+model EggProduction {
+  id           String   @id @default(cuid())
+  flockId      String
+  date         DateTime
+  totalEggs    Int
+  damagedEggs  Int      @default(0)
+  trays        Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  flock Flock @relation(fields: [flockId], references: [id])
+}
+
+model FeedType {
+  id          String   @id @default(cuid())
+  name        String
+  unit        String   @default("kg")
+  costPerUnit Float    @default(0)
+  supplier    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  feedLogs FeedLog[]
+  inventoryItems InventoryItem[]
+}
+
+model FeedLog {
+  id         String   @id @default(cuid())
+  flockId    String
+  feedTypeId String
+  date       DateTime
+  quantity   Float
+  totalCost  Float    @default(0)
+  createdAt  DateTime @default(now())
+
+  flock    Flock    @relation(fields: [flockId], references: [id])
+  feedType FeedType @relation(fields: [feedTypeId], references: [id])
+}
+
+model VaccinationRecord {
+  id             String   @id @default(cuid())
+  flockId        String
+  date           DateTime
+  vaccineName    String
+  dose           String?
+  withdrawalDays Int      @default(0)
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  flock Flock @relation(fields: [flockId], references: [id])
+}
+
+model MedicationLog {
+  id             String   @id @default(cuid())
+  flockId        String
+  date           DateTime
+  medicine       String
+  dose           String?
+  withdrawalDays Int      @default(0)
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  flock Flock @relation(fields: [flockId], references: [id])
+}
+
+model DiseaseReport {
+  id            String   @id @default(cuid())
+  flockId       String
+  date          DateTime
+  disease       String
+  affectedCount Int      @default(0)
+  resolved      Boolean  @default(false)
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  flock Flock @relation(fields: [flockId], references: [id])
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  farmId      String
+  feedTypeId  String?
+  name        String
+  category    String    // FEED | EGGS | MEDICINE | EQUIPMENT | OTHER
+  quantity    Float     @default(0)
+  unit        String    @default("units")
+  minStock    Float     @default(0)
+  expiryDate  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  farm         Farm                   @relation(fields: [farmId], references: [id])
+  feedType     FeedType?              @relation(fields: [feedTypeId], references: [id])
+  transactions InventoryTransaction[]
+}
+
+model InventoryTransaction {
+  id        String   @id @default(cuid())
+  itemId    String
+  type      String   // IN | OUT
+  quantity  Float
+  date      DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  item InventoryItem @relation(fields: [itemId], references: [id])
+}
+
+model SaleOrder {
+  id          String   @id @default(cuid())
+  farmId      String
+  type        String   // EGGS | BIRDS
+  date        DateTime
+  customerName String?
+  status      String   @default("PENDING") // PENDING | PAID | CANCELLED
+  totalAmount Float    @default(0)
+  paidAmount  Float    @default(0)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  farm      Farm       @relation(fields: [farmId], references: [id])
+  saleItems SaleItem[]
+}
+
+model SaleItem {
+  id          String @id @default(cuid())
+  saleOrderId String
+  description String
+  quantity    Float
+  unitPrice   Float
+  amount      Float
+
+  saleOrder SaleOrder @relation(fields: [saleOrderId], references: [id], onDelete: Cascade)
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  farmId      String
+  date        DateTime
+  category    String   // FEED | MEDICINE | EQUIPMENT | LABOR | UTILITIES | OTHER
+  description String
+  amount      Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  farm Farm @relation(fields: [farmId], references: [id])
+}
+
+model Income {
+  id          String   @id @default(cuid())
+  farmId      String
+  date        DateTime
+  category    String   // EGG_SALES | BIRD_SALES | OTHER
+  description String
+  amount      Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  farm Farm @relation(fields: [farmId], references: [id])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  farmId      String
+  title       String
+  description String?
+  frequency   String    @default("ONCE") // ONCE | DAILY | WEEKLY | MONTHLY
+  status      String    @default("PENDING") // PENDING | COMPLETED
+  dueDate     DateTime?
+  assignedToId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  farm        Farm      @relation(fields: [farmId], references: [id])
+  assignedTo  User?     @relation(fields: [assignedToId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  link      String?  
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

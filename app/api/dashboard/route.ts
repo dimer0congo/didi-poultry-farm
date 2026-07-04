@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
+import { getSmartAlerts, getEggProductionForecast, getFeedEfficiency } from '@/lib/insights'
 
 export async function GET() {
   try {
@@ -272,10 +273,14 @@ export async function GET() {
       mortalityAnomalyDetails = `Total of ${totalRecentDeaths} deaths recorded across flocks in the last 30 days.`
     }
 
+    const insightsData = await getFeedEfficiency(farmId)
+    const smartAlerts = await getSmartAlerts(farmId)
+    const forecastChart = await getEggProductionForecast(farmId)
+
     const smartInsights = {
-      fcr,
+      fcr: insightsData.fcr,
       feedPerBirdDaily,
-      costPerEgg,
+      costPerEgg: insightsData.costPerEgg,
       forecastNextWeekEggs,
       forecastNextWeekTrays,
       mortalityAnomaly: {
@@ -296,6 +301,8 @@ export async function GET() {
         feedCost: feedThisMonth._sum.totalCost ?? 0,
         revenue: revenueThisMonth._sum.amount ?? 0,
       },
+      smartAlerts,
+      forecastChart,
       charts: {
         eggTrend: Object.values(eggChartData),
         feedTrend: Object.values(feedChartData),

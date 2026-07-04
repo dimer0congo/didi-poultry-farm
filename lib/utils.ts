@@ -38,3 +38,7 @@ export function calcProductionRate(totalEggs: number, birds: number): string {
 export function calcTrays(eggs: number): number {
   return Math.floor(eggs / 30)
 }
+
+export function formatPercent(value: number): string {
+  return value.toFixed(2) + '%'
+}

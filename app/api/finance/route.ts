@@ -19,6 +19,10 @@ export async function GET(request: Request) {
       orderBy: { date: 'desc' },
     })
 
+    // Health-related expenses (vaccinations, medications, etc.)
+    const healthExpenses = expenses.filter(e => e.category === 'HEALTH')
+    const totalHealthExpenses = healthExpenses.reduce((sum, e) => sum + e.amount, 0)
+
     // Cost per flock and cost per egg calculations
     // 1. Total eggs produced on this farm
     const eggCountAggregation = await prisma.eggProduction.aggregate({
@@ -34,6 +38,8 @@ export async function GET(request: Request) {
     return NextResponse.json({
       expenses,
       incomes,
+      healthExpenses,
+      totalHealthExpenses,
       metrics: {
         totalEggs,
         costPerEgg,

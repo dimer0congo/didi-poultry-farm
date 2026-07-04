@@ -190,7 +190,7 @@ export async function POST(request: Request) {
     }
 
     if (action === 'disease') {
-      const { date, disease, affectedCount, resolved, notes } = body
+      const { date, disease, affectedCount, resolved, notes, cost } = body
       if (!disease || !date || affectedCount === undefined) {
         return NextResponse.json({ error: 'Disease name, date, and affected count required' }, { status: 400 })
       }
@@ -204,6 +204,21 @@ export async function POST(request: Request) {
           notes: notes || null,
         },
       })
+
+      // Record disease treatment expense if cost provided
+      const diseaseCost = parseFloat(cost || 0)
+      if (diseaseCost > 0) {
+        await prisma.expense.create({
+          data: {
+            farmId,
+            date: new Date(date),
+            category: 'HEALTH',
+            description: `Disease treatment: ${disease} for flock ${flock.name}`,
+            amount: diseaseCost,
+          },
+        })
+      }
+
       return NextResponse.json(record, { status: 201 })
     }
 

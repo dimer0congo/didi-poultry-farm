@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     if (!farmId) return NextResponse.json({ error: 'No farm assigned' }, { status: 400 })
 
     const body = await request.json()
-    const { flockId, date, count, reason } = body
+    const { flockId, date, count, reason, cost } = body
 
     if (!flockId || !date || count === undefined || count === null) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -73,7 +73,21 @@ export async function POST(request: Request) {
         },
       })
 
-      // 2. Decrement flock current quantity
+      // 2. Record mortality expense if cost provided
+      const mortalityCost = parseFloat(cost || 0)
+      if (mortalityCost > 0) {
+        await tx.expense.create({
+          data: {
+            farmId,
+            date: new Date(date),
+            category: 'HEALTH',
+            description: `Mortality: ${deadCount} birds for flock ${flock.name}`,
+            amount: mortalityCost,
+          },
+        })
+      }
+
+      // 3. Decrement flock current quantity
       await tx.flock.update({
         where: { id: flockId },
         data: {
@@ -123,7 +137,19 @@ export async function DELETE(request: Request) {
         },
       })
 
-      // 2. Delete mortality log
+      // 2. Delete the associated health expense if it exists
+      await tx.expense.deleteMany({
+        where: {
+          farmId,
+          date: log.date,
+          category: 'HEALTH',
+          description: {
+            startsWith: `Mortality: ${log.count} birds for flock `,
+          },
+        },
+      })
+
+      // 3. Delete mortality log
       await tx.mortalityLog.delete({
         where: { id },
       })

@@ -17,9 +17,10 @@ import {
   RefreshCw,
   Search,
   Skull,
+  DollarSign,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 
 interface Vaccination {
   id: string
@@ -68,6 +69,8 @@ export default function HealthPage() {
   const [flocks, setFlocks] = useState<Flock[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'vaccines' | 'meds' | 'diseases' | 'withdrawals' | 'mortality'>('vaccines')
+  const [healthExpenses, setHealthExpenses] = useState<any[]>([])
+  const [totalHealthExpenses, setTotalHealthExpenses] = useState(0)
 
   // Modal
   const [showModal, setShowModal] = useState<null | 'vaccine' | 'medicine' | 'disease' | 'mortality'>(null)
@@ -81,6 +84,7 @@ export default function HealthPage() {
   const [formName, setFormName] = useState('')
   const [formDose, setFormDose] = useState('')
   const [formWithdrawal, setFormWithdrawal] = useState('0')
+  const [formCost, setFormCost] = useState('')
   const [formNotes, setFormNotes] = useState('')
   const [formQty, setFormQty] = useState('1') // for affectedCount
   const [submitting, setSubmitting] = useState(false)
@@ -106,6 +110,13 @@ export default function HealthPage() {
       const mortData = await mortRes.json()
       if (mortRes.ok) {
         setMortalityLogs(mortData)
+      }
+
+      const healthRes = await fetch('/api/finance')
+      const healthData = await healthRes.json()
+      if (healthRes.ok) {
+        setHealthExpenses(healthData.healthExpenses || [])
+        setTotalHealthExpenses(healthData.totalHealthExpenses || 0)
       }
     } catch {
       toast.error('Connection error')
@@ -179,11 +190,13 @@ export default function HealthPage() {
         payload.vaccineName = formName
         payload.dose = formDose
         payload.withdrawalDays = formWithdrawal
+        if (formCost) payload.cost = parseFloat(formCost)
       } else if (showModal === 'medicine') {
         payload.action = 'medication'
         payload.medicine = formName
         payload.dose = formDose
         payload.withdrawalDays = formWithdrawal
+        if (formCost) payload.cost = parseFloat(formCost)
       } else if (showModal === 'disease') {
         payload.action = 'disease'
         payload.disease = formName
@@ -354,7 +367,7 @@ export default function HealthPage() {
       </div>
 
       {/* Health Overview KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <div className="kpi-card">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
@@ -408,6 +421,18 @@ export default function HealthPage() {
                 {activeWithdrawals.length}
               </p>
               <p className="text-xs text-gray-500">Active Withdrawal Alerts</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-red-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-gray-900">{formatCurrency(totalHealthExpenses)}</p>
+              <p className="text-xs text-gray-500">Health Expenses</p>
             </div>
           </div>
         </div>
@@ -810,59 +835,102 @@ export default function HealthPage() {
                   </div>
                 )}
 
-                {showModal !== 'disease' && showModal !== 'mortality' && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="label">Dose / Method</label>
-                      <input
-                        type="text"
-                        value={formDose}
-                        onChange={(e) => setFormDose(e.target.value)}
-                        placeholder="e.g. 0.5ml / Oral"
-                        className="input-field"
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Withdrawal (Days)</label>
-                      <input
-                        type="number"
-                        value={formWithdrawal}
-                        onChange={(e) => setFormWithdrawal(e.target.value)}
-                        className="input-field"
-                        min="0"
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
+                 {showModal !== 'disease' && showModal !== 'mortality' && (
+                   <div className="grid grid-cols-2 gap-4">
+                     <div>
+                       <label className="label">Dose / Method</label>
+                       <input
+                         type="text"
+                         value={formDose}
+                         onChange={(e) => setFormDose(e.target.value)}
+                         placeholder="e.g. 0.5ml / Oral"
+                         className="input-field"
+                       />
+                     </div>
+                     <div>
+                       <label className="label">Withdrawal (Days)</label>
+                       <input
+                         type="number"
+                         value={formWithdrawal}
+                         onChange={(e) => setFormWithdrawal(e.target.value)}
+                         className="input-field"
+                         min="0"
+                         required
+                       />
+                     </div>
+                   </div>
+                 )}
 
-                {showModal === 'disease' && (
-                  <div>
-                    <label className="label">Number of Birds Affected</label>
-                    <input
-                      type="number"
-                      value={formQty}
-                      onChange={(e) => setFormQty(e.target.value)}
-                      className="input-field"
-                      min="1"
-                      required
-                    />
-                  </div>
-                )}
+                 {showModal !== 'disease' && showModal !== 'mortality' && (
+                   <div>
+                     <label className="label">Cost ($)</label>
+                     <input
+                       type="number"
+                       value={formCost}
+                       onChange={(e) => setFormCost(e.target.value)}
+                       placeholder="e.g. 25.00"
+                       className="input-field"
+                       min="0"
+                       step="0.01"
+                     />
+                   </div>
+                 )}
 
-                {showModal as any === 'mortality' && (
-                  <div>
-                    <label className="label">Number of Dead Birds</label>
-                    <input
-                      type="number"
-                      value={formQty}
-                      onChange={(e) => setFormQty(e.target.value)}
-                      className="input-field"
-                      min="1"
-                      required
-                    />
-                  </div>
-                )}
+                 {showModal === 'disease' && (
+                   <div className="grid grid-cols-2 gap-4">
+                     <div>
+                       <label className="label">Number of Birds Affected</label>
+                       <input
+                         type="number"
+                         value={formQty}
+                         onChange={(e) => setFormQty(e.target.value)}
+                         className="input-field"
+                         min="1"
+                         required
+                       />
+                     </div>
+                     <div>
+                       <label className="label">Cost ($)</label>
+                       <input
+                         type="number"
+                         value={formCost}
+                         onChange={(e) => setFormCost(e.target.value)}
+                         placeholder="e.g. 100.00"
+                         className="input-field"
+                         min="0"
+                         step="0.01"
+                       />
+                     </div>
+                   </div>
+                 )}
+
+                 {showModal as any === 'mortality' && (
+                   <div className="grid grid-cols-2 gap-4">
+                     <div>
+                       <label className="label">Number of Dead Birds</label>
+                       <input
+                         type="number"
+                         value={formQty}
+                         onChange={(e) => setFormQty(e.target.value)}
+                         className="input-field"
+                         min="1"
+                         required
+                       />
+                     </div>
+                     <div>
+                       <label className="label">Cost ($)</label>
+                       <input
+                         type="number"
+                         value={formCost}
+                         onChange={(e) => setFormCost(e.target.value)}
+                         placeholder="e.g. 50.00"
+                         className="input-field"
+                         min="0"
+                         step="0.01"
+                       />
+                     </div>
+                   </div>
+                 )}
 
                 <div>
                   <label className="label">

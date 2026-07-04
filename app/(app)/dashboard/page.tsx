@@ -13,6 +13,9 @@ import {
   LineChart, Line, BarChart, Bar, AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
+import { ForecastChart } from '@/components/dashboard/forecast-chart'
+import { SmartAlerts } from '@/components/dashboard/smart-alerts'
+import { type SmartAlert, type ForecastDataPoint } from '@/lib/insights'
 
 interface KpiData {
   totalBirds: number
@@ -83,6 +86,8 @@ interface DashboardData {
     feedTrend: Array<{ date: string; quantity: number; cost: number }>
     mortalityTrend: Array<{ date: string; deaths: number }>
   }
+  smartAlerts: SmartAlert[]
+  forecastChart: ForecastDataPoint[]
   pendingTasks: PendingTask[]
   flocks: FlockSummary[]
   lowStock: LowStockItem[]
@@ -486,27 +491,58 @@ export default function DashboardPage() {
         {data?.smartInsights && <ERPSmartDiagnostics insights={data.smartInsights} />}
       </div>
 
-      {/* Egg Production Trend */}
+      {/* AI Smart Alerts */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.32 }}
+        transition={{ delay: 0.31 }}
         className="section-card p-6"
       >
-        <h3 className="text-base font-semibold text-gray-900 mb-4">Egg Production Trend</h3>
-        <div className="h-60">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={charts?.eggTrend ?? []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 12 }} tickFormatter={(d) => d.slice(5)} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line type="monotone" dataKey="eggs" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 3, fill: '#22c55e' }} name="Good Eggs" />
-              <Line type="monotone" dataKey="damaged" stroke="#ef4444" strokeWidth={2} dot={{ r: 2.5, fill: '#ef4444' }} strokeDasharray="5 5" name="Damaged" />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="flex items-center gap-2 mb-4 border-b border-gray-100 pb-2">
+          <Activity className="w-5 h-5 text-indigo-600" />
+          <h3 className="text-base font-semibold text-gray-900">Intelligent Farm Alerts</h3>
         </div>
+        {data?.smartAlerts && <SmartAlerts alerts={data.smartAlerts} />}
       </motion.div>
+
+      {/* AI Forecasting Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Egg Production Forecast */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.32 }}
+          className="section-card p-6"
+        >
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp className="w-5 h-5 text-emerald-600" />
+            <h3 className="text-base font-semibold text-gray-900">AI Egg Production Forecast</h3>
+          </div>
+          {data?.forecastChart && <ForecastChart data={data.forecastChart} />}
+        </motion.div>
+
+        {/* Existing Egg Trend */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.34 }}
+          className="section-card p-6"
+        >
+          <h3 className="text-base font-semibold text-gray-900 mb-4">Historical Egg Production</h3>
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={charts?.eggTrend ?? []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} tickFormatter={(d) => d.slice(5)} />
+                <YAxis tick={{ fontSize: 12 }} />
+                <Tooltip content={<CustomTooltip />} />
+                <Line type="monotone" dataKey="eggs" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 3, fill: '#22c55e' }} name="Good Eggs" />
+                <Line type="monotone" dataKey="damaged" stroke="#ef4444" strokeWidth={2} dot={{ r: 2.5, fill: '#ef4444' }} strokeDasharray="5 5" name="Damaged" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+      </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

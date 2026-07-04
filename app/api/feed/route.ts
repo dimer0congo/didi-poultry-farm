@@ -220,16 +220,6 @@ export async function POST(request: Request) {
         })
         createdLogs.push(feedLog)
 
-        // Record financial expense
-        await tx.expense.create({
-          data: {
-            farmId,
-            date: new Date(date),
-            category: 'FEED',
-            description: `Feed consumed by flock ${flock.name} (${flockQty} ${feedType.unit})`,
-            amount: flockCost,
-          },
-        })
       }
 
       // Find matching inventory item for this feed type

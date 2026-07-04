@@ -21,6 +21,7 @@ model Farm {
   expenses   Expense[]
   incomes    Income[]
   tasks      Task[]
+  notes      Note[]
 }
 
 model User {
@@ -37,6 +38,7 @@ model User {
   farm Farm? @relation(fields: [farmId], references: [id])
   tasks Task[]
   notifications Notification[]
+  notes Note[]
 }
 
 model Flock {
@@ -263,4 +265,35 @@ model Notification {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Note {
+  id        String    @id @default(cuid())
+  farmId    String
+  authorId  String
+  title     String
+  content   String    @default("")
+  category  String    @default("GENERAL") // GENERAL | FLOCK | FEED | HEALTH | FINANCE | IMPORTANT
+  color     String    @default("default") // default | green | blue | amber | red | purple
+  pinned    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  farm        Farm             @relation(fields: [farmId], references: [id])
+  author      User             @relation(fields: [authorId], references: [id])
+  attachments NoteAttachment[]
+}
+
+model NoteAttachment {
+  id        String   @id @default(cuid())
+  noteId    String
+  type      String   // VIDEO_LINK | VIDEO_FILE | DOCUMENT
+  url       String   // URL for links, file path for uploads
+  fileName  String?  // Original file name for uploads
+  fileSize  Int?     // File size in bytes
+  platform  String?  // YOUTUBE | TIKTOK | null (for raw uploads)
+  createdAt DateTime @default(now())
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
 }

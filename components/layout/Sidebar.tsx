@@ -19,11 +19,13 @@ import {
   ChevronRight,
   LogOut,
   ListTodo,
+  StickyNote,
 } from 'lucide-react'
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Tasks', href: '/tasks', icon: ListTodo },
+  { label: 'Notes', href: '/notes', icon: StickyNote },
   { label: 'Flocks', href: '/flocks', icon: Bird },
   { label: 'Egg Production', href: '/eggs', icon: Egg },
   { label: 'Feed', href: '/feed', icon: Wheat },
@@ -51,10 +53,10 @@ export default function Sidebar() {
   const filteredNavItems = navItems.filter(item => {
     if (userRole === 'OWNER' || userRole === 'MANAGER') return true
     if (userRole === 'ACCOUNTANT') {
-      return ['Dashboard', 'Tasks', 'Inventory', 'Sales', 'Finance', 'Reports'].includes(item.label)
+      return ['Dashboard', 'Tasks', 'Notes', 'Inventory', 'Sales', 'Finance', 'Reports'].includes(item.label)
     }
     // WORKER
-    return ['Dashboard', 'Tasks', 'Flocks', 'Egg Production', 'Feed', 'Health', 'Inventory'].includes(item.label)
+    return ['Dashboard', 'Tasks', 'Notes', 'Flocks', 'Egg Production', 'Feed', 'Health', 'Inventory'].includes(item.label)
   })
 
   const handleLogout = async () => {
